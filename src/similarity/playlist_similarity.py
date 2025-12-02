@@ -9,8 +9,9 @@ Supports two approaches:
 
 import os
 import sys
+from typing import Dict, List, Tuple, Set, Optional, Any
 import numpy as np
-from scipy.sparse import lil_matrix
+from scipy.sparse import lil_matrix, csr_matrix as CSRMatrix
 from sklearn.metrics.pairwise import cosine_similarity
 
 # Add project root to path
@@ -24,7 +25,11 @@ class PlaylistSimilarity:
     Unified playlist similarity computation.
     """
 
-    def __init__(self, method='feature_based', track_similarity_calculator=None):
+    def __init__(
+        self,
+        method: str = 'feature_based',
+        track_similarity_calculator: Optional[TrackSimilarity] = None
+    ) -> None:
         """
         Initialize playlist similarity calculator.
 
@@ -34,23 +39,23 @@ class PlaylistSimilarity:
                 - 'overlap': Uses track overlap (Jaccard/Cosine)
             track_similarity_calculator: TrackSimilarity instance (for feature_based method)
         """
-        self.method = method
-        self.track_sim_calc = track_similarity_calculator or TrackSimilarity('feature_based')
+        self.method: str = method
+        self.track_sim_calc: TrackSimilarity = track_similarity_calculator or TrackSimilarity('feature_based')
 
         # For overlap method
-        self.playlists = []
-        self.playlist_tracks = {}  # pid -> set of track URIs
-        self.all_tracks = set()
-        self.track_to_idx = {}
-        self.playlist_to_idx = {}
-        self.idx_to_playlist = {}
-        self.playlist_track_matrix = None
+        self.playlists: List[Dict[str, Any]] = []
+        self.playlist_tracks: Dict[int, Set[str]] = {}  # pid -> set of track URIs
+        self.all_tracks: Set[str] = set()
+        self.track_to_idx: Dict[str, int] = {}
+        self.playlist_to_idx: Dict[int, int] = {}
+        self.idx_to_playlist: Dict[int, int] = {}
+        self.playlist_track_matrix: Optional[CSRMatrix] = None
 
     # ================================================================
     # Feature-Based Similarity
     # ================================================================
 
-    def feature_based_similarity(self, playlist1, playlist2):
+    def feature_based_similarity(self, playlist1: Dict[str, Any], playlist2: Dict[str, Any]) -> float:
         """
         Compute similarity using average pairwise track similarity.
 
@@ -78,7 +83,7 @@ class PlaylistSimilarity:
     # Track Overlap Similarity
     # ================================================================
 
-    def fit_overlap(self, playlists):
+    def fit_overlap(self, playlists: List[Dict[str, Any]]) -> None:
         """
         Build track overlap model from playlists.
 
@@ -124,7 +129,7 @@ class PlaylistSimilarity:
         print(f"  Matrix size: {self.playlist_track_matrix.data.nbytes / (1024**2):.1f} MB")
         print("✓ Model built")
 
-    def jaccard_similarity_overlap(self, pid1, pid2):
+    def jaccard_similarity_overlap(self, pid1: int, pid2: int) -> float:
         """
         Compute Jaccard similarity based on track overlap.
 
@@ -150,7 +155,7 @@ class PlaylistSimilarity:
 
         return round(intersection / union, 4) if union > 0 else 0.0
 
-    def cosine_similarity_overlap(self, pid1, pid2):
+    def cosine_similarity_overlap(self, pid1: int, pid2: int) -> float:
         """
         Compute cosine similarity based on track vectors.
 
@@ -175,7 +180,12 @@ class PlaylistSimilarity:
         similarity = cosine_similarity(vec1, vec2)[0, 0]
         return round(float(similarity), 4)
 
-    def find_similar_playlists_overlap(self, pid, n=10, metric='cosine'):
+    def find_similar_playlists_overlap(
+        self,
+        pid: int,
+        n: int = 10,
+        metric: str = 'cosine'
+    ) -> List[Tuple[int, float, str]]:
         """
         Find most similar playlists using track overlap.
 
@@ -234,7 +244,7 @@ class PlaylistSimilarity:
     # Unified Interface
     # ================================================================
 
-    def compute_similarity(self, playlist1, playlist2):
+    def compute_similarity(self, playlist1: Any, playlist2: Any) -> float:
         """
         Compute similarity between two playlists using configured method.
 

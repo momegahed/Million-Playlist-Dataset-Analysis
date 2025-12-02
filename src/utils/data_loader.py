@@ -4,7 +4,9 @@ Data loading utilities for Million Playlist Dataset
 
 import os
 import sys
+from typing import List, Dict, Tuple, Optional, Any
 from pyspark.sql import SparkSession
+
 from pyspark.sql.functions import explode
 
 # Add project root to path
@@ -12,7 +14,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
 import config
 
 
-def create_spark_session(app_name="MPD_Analysis", memory="4g"):
+def create_spark_session(app_name: str = "MPD_Analysis", memory: str = "4g") -> SparkSession:
     """
     Create Spark session with optimized configuration.
 
@@ -35,7 +37,11 @@ def create_spark_session(app_name="MPD_Analysis", memory="4g"):
     return builder.getOrCreate()
 
 
-def load_playlists_from_parquet(spark=None, limit=None, sample_fraction=None):
+def load_playlists_from_parquet(
+    spark: Optional[SparkSession] = None,
+    limit: Optional[int] = None,
+    sample_fraction: Optional[float] = None
+) -> Tuple[List[Dict[str, Any]], SparkSession]:
     """
     Load playlists from Parquet file and convert to Python dictionaries.
 
@@ -94,7 +100,7 @@ def load_playlists_from_parquet(spark=None, limit=None, sample_fraction=None):
     return playlists, spark
 
 
-def load_sample_playlists(n=10):
+def load_sample_playlists(n: int = 10) -> List[Dict[str, Any]]:
     """
     Convenience function to load a small sample of playlists.
 
@@ -109,7 +115,7 @@ def load_sample_playlists(n=10):
     return playlists
 
 
-def get_dataset_statistics(spark=None):
+def get_dataset_statistics(spark: Optional[SparkSession] = None) -> Dict[str, Any]:
     """
     Get high-level statistics about the dataset.
 

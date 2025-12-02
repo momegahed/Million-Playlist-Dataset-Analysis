@@ -5,6 +5,7 @@ Task 5: Suggest the best next track for a playlist
 
 import os
 import sys
+from typing import Dict, List, Tuple, Optional, Any, Union
 
 # Add project root to path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
@@ -19,16 +20,21 @@ class PlaylistContinuation:
     with all tracks in the playlist. Recommend track with highest score.
     """
 
-    def __init__(self, track_similarity_calculator=None):
+    def __init__(self, track_similarity_calculator: Optional[TrackSimilarity] = None) -> None:
         """
         Initialize playlist continuation engine.
 
         Args:
             track_similarity_calculator: TrackSimilarity instance
         """
-        self.track_sim_calc = track_similarity_calculator or TrackSimilarity('feature_based')
+        self.track_sim_calc: TrackSimilarity = track_similarity_calculator or TrackSimilarity('feature_based')
 
-    def suggest_track(self, playlist, candidate_tracks, top_n=1):
+    def suggest_track(
+        self,
+        playlist: Dict[str, Any],
+        candidate_tracks: List[Dict[str, Any]],
+        top_n: int = 1
+    ) -> Union[Tuple[Optional[Dict[str, Any]], float], List[Tuple[Dict[str, Any], float]]]:
         """
         Suggest best-fitting tracks from candidates.
 
@@ -69,7 +75,13 @@ class PlaylistContinuation:
         else:
             return scored_candidates[:top_n]
 
-    def suggest_from_pool(self, playlist, track_pool, top_n=5, exclude_existing=True):
+    def suggest_from_pool(
+        self,
+        playlist: Dict[str, Any],
+        track_pool: List[Dict[str, Any]],
+        top_n: int = 5,
+        exclude_existing: bool = True
+    ) -> List[Tuple[Dict[str, Any], float, str]]:
         """
         Suggest tracks from a large pool, with optional filtering.
 
@@ -114,7 +126,11 @@ class PlaylistContinuation:
 
         return results
 
-    def explain_recommendation(self, playlist, recommended_track):
+    def explain_recommendation(
+        self,
+        playlist: Dict[str, Any],
+        recommended_track: Dict[str, Any]
+    ) -> Dict[str, Any]:
         """
         Explain why a track was recommended.
 

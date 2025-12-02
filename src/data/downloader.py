@@ -5,13 +5,14 @@ Task 1: Big Dataset Handling
 
 import os
 import sys
+from typing import Optional
 
 # Add project root to path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
 import config
 
 
-def download_dataset():
+def download_dataset() -> Optional[str]:
     """
     Download the Million Playlist Dataset from Kaggle.
 

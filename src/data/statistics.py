@@ -5,6 +5,7 @@ Task 2: Generate descriptive statistics and visualizations
 
 import os
 import sys
+from typing import Optional, Dict, Any
 from pyspark.sql import SparkSession
 from pyspark.sql.functions import explode, col, count, size, log1p, array_distinct
 import pandas as pd
@@ -15,7 +16,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
 import config
 
 
-def create_spark_session(app_name="MPD_Statistics"):
+def create_spark_session(app_name: str = "MPD_Statistics") -> SparkSession:
     """Create Spark session for statistical analysis"""
     builder = SparkSession.builder.appName(app_name)
     for key, value in config.SPARK_CONFIG.items():
@@ -23,7 +24,7 @@ def create_spark_session(app_name="MPD_Statistics"):
     return builder.getOrCreate()
 
 
-def generate_statistics(output_dir=None, show_plots=False):
+def generate_statistics(output_dir: Optional[str] = None, show_plots: bool = False) -> Optional[Dict[str, Any]]:
     """
     Generate comprehensive statistical analysis and visualizations.
 

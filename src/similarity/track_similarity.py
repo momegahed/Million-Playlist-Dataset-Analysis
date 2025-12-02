@@ -9,9 +9,11 @@ Supports two approaches:
 
 import os
 import sys
+from typing import Dict, List, Tuple, Set, Optional, Any
 import numpy as np
+from numpy.typing import NDArray
 from collections import defaultdict
-from scipy.sparse import coo_matrix, csr_matrix
+from scipy.sparse import coo_matrix, csr_matrix, csr_matrix as CSRMatrix
 from sklearn.metrics.pairwise import cosine_similarity
 
 # Add project root to path
@@ -24,7 +26,7 @@ class TrackSimilarity:
     Unified track similarity computation with multiple algorithms.
     """
 
-    def __init__(self, method='feature_based'):
+    def __init__(self, method: str = 'feature_based') -> None:
         """
         Initialize track similarity calculator.
 
@@ -33,27 +35,27 @@ class TrackSimilarity:
                 - 'feature_based': Metadata-based similarity (default)
                 - 'collaborative': Co-occurrence based similarity
         """
-        self.method = method
-        self.track_data = {}  # Store track metadata
+        self.method: str = method
+        self.track_data: Dict[str, Dict[str, Any]] = {}  # Store track metadata
 
         # For collaborative filtering
-        self.track_to_playlists = defaultdict(set)
-        self.track_to_idx = {}
-        self.idx_to_track = {}
-        self.track_playlist_matrix = None
+        self.track_to_playlists: Dict[str, Set[int]] = defaultdict(set)
+        self.track_to_idx: Dict[str, int] = {}
+        self.idx_to_track: Dict[int, str] = {}
+        self.track_playlist_matrix: Optional[CSRMatrix] = None
 
     # ================================================================
     # Feature-Based Similarity (Ricou's approach)
     # ================================================================
 
     @staticmethod
-    def _normalize_diff(a, b, max_range):
+    def _normalize_diff(a: float, b: float, max_range: float) -> float:
         """Normalize difference between two values to [0, 1]"""
         diff = abs(a - b)
         score = 1 - (diff / max_range)
         return max(0, min(1, score))
 
-    def feature_based_similarity(self, track1, track2):
+    def feature_based_similarity(self, track1: Dict[str, Any], track2: Dict[str, Any]) -> float:
         """
         Compute similarity using track features (metadata).
 
@@ -99,7 +101,7 @@ class TrackSimilarity:
     # Collaborative Filtering Similarity (Kane's approach)
     # ================================================================
 
-    def fit_collaborative(self, playlists):
+    def fit_collaborative(self, playlists: List[Dict[str, Any]]) -> None:
         """
         Build co-occurrence model from playlists.
 
@@ -163,7 +165,7 @@ class TrackSimilarity:
         print(f"  Matrix size: {self.track_playlist_matrix.data.nbytes / (1024**2):.1f} MB")
         print("✓ Model built")
 
-    def jaccard_similarity(self, track_uri1, track_uri2):
+    def jaccard_similarity(self, track_uri1: str, track_uri2: str) -> float:
         """
         Compute Jaccard similarity based on playlist co-occurrence.
 
@@ -191,7 +193,7 @@ class TrackSimilarity:
 
         return round(intersection / union, 4) if union > 0 else 0.0
 
-    def cosine_similarity_collaborative(self, track_uri1, track_uri2):
+    def cosine_similarity_collaborative(self, track_uri1: str, track_uri2: str) -> float:
         """
         Compute cosine similarity based on playlist vectors.
 
@@ -217,7 +219,12 @@ class TrackSimilarity:
         similarity = cosine_similarity(vec1, vec2)[0, 0]
         return round(float(similarity), 4)
 
-    def find_similar_tracks_collaborative(self, track_uri, n=10, metric='cosine'):
+    def find_similar_tracks_collaborative(
+        self,
+        track_uri: str,
+        n: int = 10,
+        metric: str = 'cosine'
+    ) -> List[Tuple[str, float, str, str]]:
         """
         Find most similar tracks using collaborative filtering.
 
@@ -274,7 +281,7 @@ class TrackSimilarity:
     # Unified Interface
     # ================================================================
 
-    def compute_similarity(self, track1, track2):
+    def compute_similarity(self, track1: Any, track2: Any) -> float:
         """
         Compute similarity between two tracks using the configured method.
 

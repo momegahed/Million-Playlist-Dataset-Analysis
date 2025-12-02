@@ -5,6 +5,7 @@ Task 1: Big Dataset Handling - Efficient storage and query optimization
 
 import os
 import sys
+from typing import Optional
 from pyspark.sql import SparkSession
 
 # Add project root to path
@@ -12,7 +13,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
 import config
 
 
-def create_spark_session(app_name="MPD_JSON_to_Parquet"):
+def create_spark_session(app_name: str = "MPD_JSON_to_Parquet") -> SparkSession:
     """
     Create optimized Spark session for large JSON ingestion.
 
@@ -34,7 +35,7 @@ def create_spark_session(app_name="MPD_JSON_to_Parquet"):
     return builder.getOrCreate()
 
 
-def convert_json_to_parquet(input_path=None, output_path=None, show_preview=True):
+def convert_json_to_parquet(input_path: Optional[str] = None, output_path: Optional[str] = None, show_preview: bool = True) -> bool:
     """
     Convert Million Playlist Dataset from JSON to Parquet format.
 

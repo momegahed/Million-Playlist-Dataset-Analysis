@@ -6,14 +6,23 @@
 
 ## Overview
 
-This project implements a complete data processing and analysis pipeline for the Million Playlist Dataset from Spotify, containing **1 million playlists** with detailed track information (~35GB JSON data).
+This project implements a **complete data processing pipeline** for the Million Playlist Dataset from Spotify, containing **1 million playlists** with detailed track information (~35GB JSON data).
 
-We address five key tasks:
-1. **Big Dataset Handling** - Scalable processing using PySpark
-2. **Statistical Analysis** - Aggregate insights and visualizations
+### Pipeline Architecture
+
+```
+RAW DATA → TRANSFORMATION → ANALYSIS → SIMILARITY MODELS → RECOMMENDATIONS
+(35GB JSON)   (8GB Parquet)   (Stats)   (Matrices)        (API)
+```
+
+We address five key tasks through a multi-stage pipeline:
+1. **Big Dataset Handling** - Scalable ETL using PySpark
+2. **Statistical Analysis** - Descriptive statistics and visualizations
 3. **Track Similarity** - Computing similarity between tracks (0-1 scale)
 4. **Playlist Similarity** - Measuring similarity between playlists (0-1 scale)
 5. **Playlist Continuation** - Recommending tracks to extend playlists
+
+📊 **See [PIPELINE.md](PIPELINE.md) for detailed pipeline architecture and data flow**
 
 ## Quick Start
 
@@ -55,7 +64,35 @@ python src/data/converter.py
 python src/data/statistics.py
 ```
 
-### Run Examples
+### Run Pipeline
+
+**Option 1: Automated Pipeline Orchestrator** (Recommended)
+
+```bash
+# Run complete pipeline with artifact management
+python pipeline_orchestrator.py --mode full
+
+# With model training (saves pre-computed similarity matrices)
+python pipeline_orchestrator.py --mode full --train-models
+
+# Regenerate statistics only
+python pipeline_orchestrator.py --mode stats-only
+```
+
+**Option 2: Manual Step-by-Step**
+
+```bash
+# Download dataset
+python src/data/downloader.py
+
+# Convert to Parquet
+python src/data/converter.py
+
+# Generate statistics
+python src/data/statistics.py
+```
+
+**Option 3: Interactive Examples**
 
 ```bash
 # Complete pipeline demo
@@ -97,9 +134,15 @@ INFO-H600-final-project/
 │
 ├── notebooks/                     # Jupyter notebooks (optional)
 │
+├── pipeline_orchestrator.py      # Pipeline automation script
+│
 ├── data/                          # Raw JSON data (gitignored)
 ├── mpd_parquet/                   # Processed Parquet files (gitignored)
-└── output/                        # Generated visualizations
+├── models/                        # Trained models (gitignored)
+├── cache/                         # Recommendation cache (gitignored)
+├── output/                        # Generated visualizations
+│
+└── PIPELINE.md                    # Pipeline architecture documentation
 ```
 
 ## Task Implementations

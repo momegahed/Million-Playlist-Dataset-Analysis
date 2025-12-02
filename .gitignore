@@ -52,10 +52,18 @@ output/*.png
 output/*.csv
 output/*.txt
 
+# Models and cache
+models/*.pkl
+models/*.h5
+cache/*.json
+cache/*.pkl
+
 # Keep directory structure
 !data/.gitkeep
 !output/.gitkeep
 !mpd_parquet/.gitkeep
+!models/.gitkeep
+!cache/.gitkeep
 
 # Logs
 *.log

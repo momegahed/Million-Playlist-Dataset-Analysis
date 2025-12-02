@@ -73,7 +73,10 @@ SPARK_CONFIG = {
     "spark.sql.adaptive.coalescePartitions.enabled": "true",
     "spark.memory.fraction": "0.6",
     "spark.memory.storageFraction": "0.3",
-    "spark.sql.parquet.columnarReaderBatchSize": "512"
+    "spark.sql.parquet.columnarReaderBatchSize": "512",
+    # Java 18+ compatibility: Disable security manager
+    "spark.driver.extraJavaOptions": "-Djava.security.manager=allow",
+    "spark.executor.extraJavaOptions": "-Djava.security.manager=allow"
 }
 
 # ============================================================

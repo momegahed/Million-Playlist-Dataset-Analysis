@@ -113,6 +113,17 @@ python examples/demo_playlist_similarity.py
 python examples/demo_continuation.py
 ```
 
+**Option 4: Jupyter Notebooks** (Interactive Exploration)
+
+```bash
+# Launch Jupyter
+jupyter notebook
+
+# Open notebooks:
+# - notebooks/01_complete_analysis.ipynb (All 5 tasks demonstration)
+# - notebooks/02_statistics_visualization.ipynb (Interactive statistics with plots)
+```
+
 ## Project Structure
 
 ```
@@ -143,7 +154,9 @@ INFO-H600-final-project/
 │   ├── demo_playlist_similarity.py
 │   └── demo_continuation.py
 │
-├── notebooks/                     # Jupyter notebooks (optional)
+├── notebooks/                     # Jupyter notebooks
+│   ├── 01_complete_analysis.ipynb # All 5 tasks demo
+│   └── 02_statistics_visualization.ipynb # Interactive statistics
 │
 ├── pipeline_orchestrator.py      # Pipeline automation script
 │
@@ -445,22 +458,9 @@ https://www.kaggle.com/datasets/himanshuwagh/spotify-million/
 pytest tests/
 ```
 
-## Team Contributions
-
-- **Tasks 1-2**: Data processing and statistics
-- **Tasks 3-4**: Multiple similarity approaches
-  - Feature-based approach
-  - Collaborative filtering approach
-- **Task 5**: Playlist continuation/recommendation
-- **Integration**: Unified codebase and documentation
-
 ## References
 
 - [Spotify Million Playlist Dataset Challenge](https://www.aicrowd.com/challenges/spotify-million-playlist-dataset-challenge)
 - [PySpark Documentation](https://spark.apache.org/docs/latest/api/python/)
 - [Apache Parquet](https://parquet.apache.org/)
 - [Collaborative Filtering](https://en.wikipedia.org/wiki/Collaborative_filtering)
-
-## License
-
-Academic project for INFO-H600 course.

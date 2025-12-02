@@ -1,0 +1,253 @@
+"""
+Playlist Similarity Computation
+Task 4: Measure similarity between playlists
+
+Supports two approaches:
+1. Feature-based: Average pairwise track similarity
+2. Track overlap: Jaccard/Cosine on track sets
+"""
+
+import os
+import sys
+import numpy as np
+from scipy.sparse import lil_matrix
+from sklearn.metrics.pairwise import cosine_similarity
+
+# Add project root to path
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
+import config
+from src.similarity.track_similarity import TrackSimilarity
+
+
+class PlaylistSimilarity:
+    """
+    Unified playlist similarity computation.
+    """
+
+    def __init__(self, method='feature_based', track_similarity_calculator=None):
+        """
+        Initialize playlist similarity calculator.
+
+        Args:
+            method: Algorithm to use
+                - 'feature_based': Uses track-level feature similarity
+                - 'overlap': Uses track overlap (Jaccard/Cosine)
+            track_similarity_calculator: TrackSimilarity instance (for feature_based method)
+        """
+        self.method = method
+        self.track_sim_calc = track_similarity_calculator or TrackSimilarity('feature_based')
+
+        # For overlap method
+        self.playlists = []
+        self.playlist_tracks = {}  # pid -> set of track URIs
+        self.all_tracks = set()
+        self.track_to_idx = {}
+        self.playlist_to_idx = {}
+        self.idx_to_playlist = {}
+        self.playlist_track_matrix = None
+
+    # ================================================================
+    # Feature-Based Similarity
+    # ================================================================
+
+    def feature_based_similarity(self, playlist1, playlist2):
+        """
+        Compute similarity using average pairwise track similarity.
+
+        This approach considers the musical content of tracks, not just
+        whether playlists share exact tracks.
+
+        Args:
+            playlist1, playlist2: Playlist dictionaries with key 'tracks'
+
+        Returns:
+            float: Similarity score between 0 and 1
+        """
+        if not playlist1['tracks'] or not playlist2['tracks']:
+            return 0.0
+
+        similarities = []
+        for t1 in playlist1['tracks']:
+            for t2 in playlist2['tracks']:
+                sim = self.track_sim_calc.feature_based_similarity(t1, t2)
+                similarities.append(sim)
+
+        return round(sum(similarities) / len(similarities), 4) if similarities else 0.0
+
+    # ================================================================
+    # Track Overlap Similarity
+    # ================================================================
+
+    def fit_overlap(self, playlists):
+        """
+        Build track overlap model from playlists.
+
+        Args:
+            playlists: List of playlist dictionaries
+        """
+        print("Building playlist-track overlap model...")
+
+        self.playlists = playlists
+
+        # Build playlist-track mapping
+        for playlist in playlists:
+            pid = playlist['pid']
+            tracks = set(track['track_uri'] for track in playlist['tracks'])
+            self.playlist_tracks[pid] = tracks
+            self.all_tracks.update(tracks)
+
+        print(f"  Total playlists: {len(self.playlist_tracks):,}")
+        print(f"  Total unique tracks: {len(self.all_tracks):,}")
+
+        # Create indices
+        self.track_to_idx = {track: idx for idx, track in enumerate(self.all_tracks)}
+        self.playlist_to_idx = {pid: idx for idx, pid in enumerate(self.playlist_tracks.keys())}
+        self.idx_to_playlist = {idx: pid for pid, idx in self.playlist_to_idx.items()}
+
+        # Build sparse matrix (playlists × tracks)
+        num_playlists = len(self.playlist_tracks)
+        num_tracks = len(self.all_tracks)
+
+        print(f"  Building sparse matrix ({num_playlists:,} × {num_tracks:,})...")
+
+        self.playlist_track_matrix = lil_matrix((num_playlists, num_tracks), dtype=np.int8)
+
+        for pid, tracks in self.playlist_tracks.items():
+            playlist_idx = self.playlist_to_idx[pid]
+            for track in tracks:
+                track_idx = self.track_to_idx[track]
+                self.playlist_track_matrix[playlist_idx, track_idx] = 1
+
+        # Convert to CSR for fast operations
+        self.playlist_track_matrix = self.playlist_track_matrix.tocsr()
+
+        print(f"  Matrix size: {self.playlist_track_matrix.data.nbytes / (1024**2):.1f} MB")
+        print("✓ Model built")
+
+    def jaccard_similarity_overlap(self, pid1, pid2):
+        """
+        Compute Jaccard similarity based on track overlap.
+
+        Formula: |tracks1 ∩ tracks2| / |tracks1 ∪ tracks2|
+
+        Args:
+            pid1, pid2: Playlist IDs
+
+        Returns:
+            float: Jaccard similarity between 0 and 1
+        """
+        if pid1 not in self.playlist_tracks or pid2 not in self.playlist_tracks:
+            return 0.0
+
+        if pid1 == pid2:
+            return 1.0
+
+        tracks1 = self.playlist_tracks[pid1]
+        tracks2 = self.playlist_tracks[pid2]
+
+        intersection = len(tracks1 & tracks2)
+        union = len(tracks1 | tracks2)
+
+        return round(intersection / union, 4) if union > 0 else 0.0
+
+    def cosine_similarity_overlap(self, pid1, pid2):
+        """
+        Compute cosine similarity based on track vectors.
+
+        Args:
+            pid1, pid2: Playlist IDs
+
+        Returns:
+            float: Cosine similarity between 0 and 1
+        """
+        if pid1 not in self.playlist_to_idx or pid2 not in self.playlist_to_idx:
+            return 0.0
+
+        if pid1 == pid2:
+            return 1.0
+
+        idx1 = self.playlist_to_idx[pid1]
+        idx2 = self.playlist_to_idx[pid2]
+
+        vec1 = self.playlist_track_matrix[idx1].toarray()
+        vec2 = self.playlist_track_matrix[idx2].toarray()
+
+        similarity = cosine_similarity(vec1, vec2)[0, 0]
+        return round(float(similarity), 4)
+
+    def find_similar_playlists_overlap(self, pid, n=10, metric='cosine'):
+        """
+        Find most similar playlists using track overlap.
+
+        Args:
+            pid: Target playlist ID
+            n: Number of similar playlists to return
+            metric: Similarity metric ('cosine' or 'jaccard')
+
+        Returns:
+            list: List of tuples (playlist_id, similarity_score, playlist_name)
+        """
+        if pid not in self.playlist_to_idx:
+            return []
+
+        playlist_idx = self.playlist_to_idx[pid]
+
+        if metric == 'cosine':
+            # Vectorized cosine similarity
+            playlist_vec = self.playlist_track_matrix[playlist_idx]
+            similarities_vec = cosine_similarity(playlist_vec, self.playlist_track_matrix)[0]
+
+            # Get top N (excluding itself)
+            top_indices = np.argsort(similarities_vec)[::-1][1:n+1]
+
+            results = []
+            for idx in top_indices:
+                other_pid = self.idx_to_playlist[idx]
+                playlist_name = next(
+                    (p['name'] for p in self.playlists if p['pid'] == other_pid),
+                    'Unknown'
+                )
+                results.append((
+                    other_pid,
+                    round(float(similarities_vec[idx]), 4),
+                    playlist_name
+                ))
+            return results
+
+        else:  # jaccard
+            # Compute Jaccard for all playlists
+            similarities = []
+            for other_pid in self.playlist_tracks.keys():
+                if other_pid != pid:
+                    sim = self.jaccard_similarity_overlap(pid, other_pid)
+                    if sim > 0:
+                        playlist_name = next(
+                            (p['name'] for p in self.playlists if p['pid'] == other_pid),
+                            'Unknown'
+                        )
+                        similarities.append((other_pid, sim, playlist_name))
+
+            similarities.sort(key=lambda x: x[1], reverse=True)
+            return similarities[:n]
+
+    # ================================================================
+    # Unified Interface
+    # ================================================================
+
+    def compute_similarity(self, playlist1, playlist2):
+        """
+        Compute similarity between two playlists using configured method.
+
+        Args:
+            playlist1, playlist2: Playlist dictionaries or IDs (depending on method)
+
+        Returns:
+            float: Similarity score between 0 and 1
+        """
+        if self.method == 'feature_based':
+            return self.feature_based_similarity(playlist1, playlist2)
+        elif self.method == 'overlap':
+            # Assumes playlist1, playlist2 are PIDs
+            return self.cosine_similarity_overlap(playlist1, playlist2)
+        else:
+            raise ValueError(f"Unknown method: {self.method}")

@@ -1,0 +1,28 @@
+# Million Playlist Dataset - Project Dependencies
+# INFO-H600: Computing Foundations of Data Sciences
+
+# Core Data Processing
+pyspark>=3.3.0
+pandas>=1.5.0
+
+# Visualization
+matplotlib>=3.5.0
+
+# Data Download
+kagglehub>=0.1.0
+
+# Similarity Computation
+numpy>=1.23.0
+scipy>=1.9.0
+scikit-learn>=1.1.0
+
+# Progress Tracking
+tqdm>=4.64.0
+
+# Jupyter Notebooks (optional, for interactive exploration)
+jupyter>=1.0.0
+ipykernel>=6.15.0
+nbformat>=5.4.0
+
+# Additional utilities
+pyarrow>=10.0.0  # For efficient Parquet I/O

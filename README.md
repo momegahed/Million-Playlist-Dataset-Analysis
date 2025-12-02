@@ -24,6 +24,15 @@ We address five key tasks through a multi-stage pipeline:
 
 📊 **See [PIPELINE.md](PIPELINE.md) for detailed pipeline architecture and data flow**
 
+---
+
+**📚 Documentation:**
+- **[QUICKSTART.md](QUICKSTART.md)** - Get started in 5 minutes
+- **[PIPELINE.md](PIPELINE.md)** - Detailed pipeline architecture
+- **[README.md](README.md)** - Complete project documentation (this file)
+
+---
+
 ## Quick Start
 
 ### Prerequisites
@@ -108,9 +117,11 @@ python examples/demo_continuation.py
 
 ```
 INFO-H600-final-project/
+├── README.md                      # This file (main documentation)
+├── QUICKSTART.md                  # 5-minute getting started guide
+├── PIPELINE.md                    # Pipeline architecture
 ├── config.py                      # Central configuration
 ├── requirements.txt               # Python dependencies
-├── README.md                      # This file
 │
 ├── src/                           # Source code
 │   ├── data/                      # Tasks 1-2: Data processing

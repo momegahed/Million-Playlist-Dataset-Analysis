@@ -1,5 +1,11 @@
 # Quick Start Guide
 
+**📚 Related Documentation:**
+- [README.md](README.md) - Complete project documentation
+- [PIPELINE.md](PIPELINE.md) - Data pipeline architecture
+
+---
+
 ## 🚀 Getting Started in 5 Minutes
 
 ### Option 1: Automated Pipeline (Easiest)

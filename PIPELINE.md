@@ -4,6 +4,10 @@
 
 This document describes the data processing pipeline for the Million Playlist Dataset, including stored artifacts, data flow, and incremental update strategies.
 
+**📚 Related Documentation:**
+- [README.md](README.md) - Main project documentation
+- [QUICKSTART.md](QUICKSTART.md) - 5-minute getting started guide
+
 ## Pipeline Architecture
 
 ```
@@ -368,6 +372,13 @@ logger.error(f"Conversion failed: {error_msg}")
 
 ## References
 
+### External Resources
 - [PySpark Structured Streaming](https://spark.apache.org/docs/latest/structured-streaming-programming-guide.html)
 - [Parquet Format Specification](https://parquet.apache.org/docs/)
 - [Incremental Learning Strategies](https://en.wikipedia.org/wiki/Incremental_learning)
+
+### Project Documentation
+- [README.md](README.md) - Complete project documentation
+- [QUICKSTART.md](QUICKSTART.md) - Quick start guide
+- [Examples](examples/) - Demo scripts
+- [Notebooks](notebooks/) - Jupyter notebooks

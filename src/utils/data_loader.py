@@ -10,11 +10,13 @@ from pyspark.sql import SparkSession
 from pyspark.sql.functions import explode
 
 # Add project root to path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../.."))
 import config
 
 
-def create_spark_session(app_name: str = "MPD_Analysis", memory: str = "4g") -> SparkSession:
+def create_spark_session(
+    app_name: str = "MPD_Analysis", memory: str = "4g"
+) -> SparkSession:
     """
     Create Spark session with optimized configuration.
 
@@ -40,7 +42,7 @@ def create_spark_session(app_name: str = "MPD_Analysis", memory: str = "4g") -> 
 def load_playlists_from_parquet(
     spark: Optional[SparkSession] = None,
     limit: Optional[int] = None,
-    sample_fraction: Optional[float] = None
+    sample_fraction: Optional[float] = None,
 ) -> Tuple[List[Dict[str, Any]], SparkSession]:
     """
     Load playlists from Parquet file and convert to Python dictionaries.
@@ -80,7 +82,7 @@ def load_playlists_from_parquet(
 
     # Apply sampling if requested
     if sample_fraction:
-        print(f"Sampling {sample_fraction*100:.1f}% of playlists...")
+        print(f"Sampling {sample_fraction * 100:.1f}% of playlists...")
         playlists_df = playlists_df.sample(fraction=sample_fraction, seed=42)
 
     # Apply limit if requested
@@ -141,9 +143,9 @@ def get_dataset_statistics(spark: Optional[SparkSession] = None) -> Dict[str, An
         avg_tracks = sum(len(row.pl.tracks) for row in sample) / len(sample)
 
         stats = {
-            'total_playlists': total_playlists,
-            'avg_tracks_per_playlist': round(avg_tracks, 2),
-            'parquet_path': config.PARQUET_DATA_PATH
+            "total_playlists": total_playlists,
+            "avg_tracks_per_playlist": round(avg_tracks, 2),
+            "parquet_path": config.PARQUET_DATA_PATH,
         }
 
         return stats

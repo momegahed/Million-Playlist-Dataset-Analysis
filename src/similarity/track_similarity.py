@@ -17,7 +17,7 @@ from scipy.sparse import coo_matrix, csr_matrix, csr_matrix as CSRMatrix
 from sklearn.metrics.pairwise import cosine_similarity
 
 # Add project root to path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../.."))
 import config
 
 
@@ -26,7 +26,7 @@ class TrackSimilarity:
     Unified track similarity computation with multiple algorithms.
     """
 
-    def __init__(self, method: str = 'feature_based') -> None:
+    def __init__(self, method: str = "feature_based") -> None:
         """
         Initialize track similarity calculator.
 
@@ -55,7 +55,9 @@ class TrackSimilarity:
         score = 1 - (diff / max_range)
         return max(0, min(1, score))
 
-    def feature_based_similarity(self, track1: Dict[str, Any], track2: Dict[str, Any]) -> float:
+    def feature_based_similarity(
+        self, track1: Dict[str, Any], track2: Dict[str, Any]
+    ) -> float:
         """
         Compute similarity using track features (metadata).
 
@@ -76,13 +78,15 @@ class TrackSimilarity:
         weights = config.FEATURE_WEIGHTS
 
         # 1. Artist similarity (binary: same artist = 1, different = 0)
-        artist_sim = 1.0 if track1.get("artist_name") == track2.get("artist_name") else 0.0
+        artist_sim = (
+            1.0 if track1.get("artist_name") == track2.get("artist_name") else 0.0
+        )
 
         # 2. Duration similarity (normalized by max difference)
         duration_sim = self._normalize_diff(
             track1.get("duration_ms", 0),
             track2.get("duration_ms", 0),
-            config.MAX_DURATION_DIFF
+            config.MAX_DURATION_DIFF,
         )
 
         # 3. Album similarity (binary: same album = 1, different = 0)
@@ -91,9 +95,11 @@ class TrackSimilarity:
         album_sim = 1.0 if (album1 and album2 and album1 == album2) else 0.0
 
         # Weighted combination
-        score = (weights["artist"] * artist_sim +
-                 weights["duration"] * duration_sim +
-                 weights["album"] * album_sim)
+        score = (
+            weights["artist"] * artist_sim
+            + weights["duration"] * duration_sim
+            + weights["album"] * album_sim
+        )
 
         return round(score, 4)
 
@@ -119,17 +125,17 @@ class TrackSimilarity:
 
         # Build track-playlist mapping
         for playlist in playlists:
-            pid = playlist['pid']
-            for track in playlist['tracks']:
-                track_uri = track['track_uri']
+            pid = playlist["pid"]
+            for track in playlist["tracks"]:
+                track_uri = track["track_uri"]
                 self.track_to_playlists[track_uri].add(pid)
 
                 # Store track metadata
                 if track_uri not in self.track_data:
                     self.track_data[track_uri] = {
-                        'track_name': track.get('track_name', 'Unknown'),
-                        'artist_name': track.get('artist_name', 'Unknown'),
-                        'album_name': track.get('album_name', 'Unknown')
+                        "track_name": track.get("track_name", "Unknown"),
+                        "artist_name": track.get("artist_name", "Unknown"),
+                        "album_name": track.get("album_name", "Unknown"),
                     }
 
         # Create track index
@@ -142,13 +148,13 @@ class TrackSimilarity:
 
         # Build sparse matrix (tracks × playlists)
         num_tracks = len(self.track_to_idx)
-        num_playlists = max(p['pid'] for p in playlists) + 1
+        num_playlists = max(p["pid"] for p in playlists) + 1
 
         rows, cols = [], []
         for playlist in playlists:
-            pid = playlist['pid']
-            for track in playlist['tracks']:
-                track_uri = track['track_uri']
+            pid = playlist["pid"]
+            for track in playlist["tracks"]:
+                track_uri = track["track_uri"]
                 if track_uri in self.track_to_idx:
                     track_idx = self.track_to_idx[track_uri]
                     rows.append(track_idx)
@@ -157,12 +163,12 @@ class TrackSimilarity:
         # Create sparse matrix
         data = np.ones(len(rows), dtype=np.int8)
         self.track_playlist_matrix = coo_matrix(
-            (data, (rows, cols)),
-            shape=(num_tracks, num_playlists),
-            dtype=np.int8
+            (data, (rows, cols)), shape=(num_tracks, num_playlists), dtype=np.int8
         ).tocsr()
 
-        print(f"  Matrix size: {self.track_playlist_matrix.data.nbytes / (1024**2):.1f} MB")
+        print(
+            f"  Matrix size: {self.track_playlist_matrix.data.nbytes / (1024**2):.1f} MB"
+        )
         print("✓ Model built")
 
     def jaccard_similarity(self, track_uri1: str, track_uri2: str) -> float:
@@ -178,8 +184,10 @@ class TrackSimilarity:
         Returns:
             float: Jaccard similarity score between 0 and 1
         """
-        if track_uri1 not in self.track_to_playlists or \
-           track_uri2 not in self.track_to_playlists:
+        if (
+            track_uri1 not in self.track_to_playlists
+            or track_uri2 not in self.track_to_playlists
+        ):
             return 0.0
 
         if track_uri1 == track_uri2:
@@ -193,7 +201,9 @@ class TrackSimilarity:
 
         return round(intersection / union, 4) if union > 0 else 0.0
 
-    def cosine_similarity_collaborative(self, track_uri1: str, track_uri2: str) -> float:
+    def cosine_similarity_collaborative(
+        self, track_uri1: str, track_uri2: str
+    ) -> float:
         """
         Compute cosine similarity based on playlist vectors.
 
@@ -203,8 +213,7 @@ class TrackSimilarity:
         Returns:
             float: Cosine similarity score between 0 and 1
         """
-        if track_uri1 not in self.track_to_idx or \
-           track_uri2 not in self.track_to_idx:
+        if track_uri1 not in self.track_to_idx or track_uri2 not in self.track_to_idx:
             return 0.0
 
         if track_uri1 == track_uri2:
@@ -220,10 +229,7 @@ class TrackSimilarity:
         return round(float(similarity), 4)
 
     def find_similar_tracks_collaborative(
-        self,
-        track_uri: str,
-        n: int = 10,
-        metric: str = 'cosine'
+        self, track_uri: str, n: int = 10, metric: str = "cosine"
     ) -> List[Tuple[str, float, str, str]]:
         """
         Find most similar tracks using collaborative filtering.
@@ -241,23 +247,29 @@ class TrackSimilarity:
 
         track_idx = self.track_to_idx[track_uri]
 
-        if metric == 'cosine':
+        if metric == "cosine":
             # Vectorized cosine similarity
             track_vec = self.track_playlist_matrix[track_idx]
-            similarities_vec = cosine_similarity(track_vec, self.track_playlist_matrix)[0]
+            similarities_vec = cosine_similarity(track_vec, self.track_playlist_matrix)[
+                0
+            ]
 
             # Get top N (excluding itself)
-            top_indices = np.argsort(similarities_vec)[::-1][1:n+1]
+            top_indices = np.argsort(similarities_vec)[::-1][1 : n + 1]
 
             results = []
             for idx in top_indices:
                 other_uri = self.idx_to_track[idx]
-                results.append((
-                    other_uri,
-                    round(float(similarities_vec[idx]), 4),
-                    self.track_data.get(other_uri, {}).get('track_name', 'Unknown'),
-                    self.track_data.get(other_uri, {}).get('artist_name', 'Unknown')
-                ))
+                results.append(
+                    (
+                        other_uri,
+                        round(float(similarities_vec[idx]), 4),
+                        self.track_data.get(other_uri, {}).get("track_name", "Unknown"),
+                        self.track_data.get(other_uri, {}).get(
+                            "artist_name", "Unknown"
+                        ),
+                    )
+                )
             return results
 
         else:  # jaccard
@@ -267,12 +279,18 @@ class TrackSimilarity:
                 if other_uri != track_uri:
                     sim = self.jaccard_similarity(track_uri, other_uri)
                     if sim > 0:
-                        similarities.append((
-                            other_uri,
-                            sim,
-                            self.track_data.get(other_uri, {}).get('track_name', 'Unknown'),
-                            self.track_data.get(other_uri, {}).get('artist_name', 'Unknown')
-                        ))
+                        similarities.append(
+                            (
+                                other_uri,
+                                sim,
+                                self.track_data.get(other_uri, {}).get(
+                                    "track_name", "Unknown"
+                                ),
+                                self.track_data.get(other_uri, {}).get(
+                                    "artist_name", "Unknown"
+                                ),
+                            )
+                        )
 
             similarities.sort(key=lambda x: x[1], reverse=True)
             return similarities[:n]
@@ -291,9 +309,9 @@ class TrackSimilarity:
         Returns:
             float: Similarity score between 0 and 1
         """
-        if self.method == 'feature_based':
+        if self.method == "feature_based":
             return self.feature_based_similarity(track1, track2)
-        elif self.method == 'collaborative':
+        elif self.method == "collaborative":
             # Assumes track1, track2 are URIs
             return self.cosine_similarity_collaborative(track1, track2)
         else:

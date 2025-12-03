@@ -7,7 +7,7 @@ import os
 import sys
 
 # Add project root to path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from src.data.downloader import download_dataset
 from src.data.converter import convert_json_to_parquet
@@ -19,18 +19,20 @@ from src.similarity.playlist_continuation import PlaylistContinuation
 
 
 def main():
-    print("="*70)
+    print("=" * 70)
     print("MILLION PLAYLIST DATASET - COMPLETE PIPELINE")
-    print("="*70)
+    print("=" * 70)
     print()
 
     # ================================================================
     # Step 1: Download Dataset (optional - skip if already downloaded)
     # ================================================================
     print("STEP 1: Download Dataset")
-    print("-"*70)
-    response = input("Download dataset from Kaggle? (y/n, press n if already downloaded): ")
-    if response.lower() == 'y':
+    print("-" * 70)
+    response = input(
+        "Download dataset from Kaggle? (y/n, press n if already downloaded): "
+    )
+    if response.lower() == "y":
         download_dataset()
     else:
         print("Skipping download")
@@ -40,7 +42,7 @@ def main():
     # Step 2: Convert to Parquet
     # ================================================================
     print("STEP 2: Convert JSON to Parquet")
-    print("-"*70)
+    print("-" * 70)
     success = convert_json_to_parquet()
     if not success:
         print("ERROR: Conversion failed. Exiting.")
@@ -51,7 +53,7 @@ def main():
     # Step 3: Generate Statistics
     # ================================================================
     print("STEP 3: Generate Statistical Analysis")
-    print("-"*70)
+    print("-" * 70)
     stats = generate_statistics()
     if not stats:
         print("ERROR: Statistics generation failed. Exiting.")
@@ -62,7 +64,7 @@ def main():
     # Step 4: Load Sample Data
     # ================================================================
     print("STEP 4: Load Sample Playlists")
-    print("-"*70)
+    print("-" * 70)
     playlists, spark = load_playlists_from_parquet(limit=10)
     print()
 
@@ -75,16 +77,16 @@ def main():
     # Step 5: Track Similarity Demo
     # ================================================================
     print("STEP 5: Track Similarity Demo (Task 3)")
-    print("-"*70)
+    print("-" * 70)
 
-    track_sim = TrackSimilarity(method='feature_based')
+    track_sim = TrackSimilarity(method="feature_based")
 
     P = playlists[0]
     Q = playlists[1]
 
-    if P['tracks'] and Q['tracks']:
-        t1 = P['tracks'][0]
-        t2 = Q['tracks'][0]
+    if P["tracks"] and Q["tracks"]:
+        t1 = P["tracks"][0]
+        t2 = Q["tracks"][0]
 
         print(f"Track 1: {t1['track_name']} by {t1['artist_name']}")
         print(f"Track 2: {t2['track_name']} by {t2['artist_name']}")
@@ -107,9 +109,9 @@ def main():
     # Step 6: Playlist Similarity Demo
     # ================================================================
     print("STEP 6: Playlist Similarity Demo (Task 4)")
-    print("-"*70)
+    print("-" * 70)
 
-    playlist_sim = PlaylistSimilarity(method='feature_based')
+    playlist_sim = PlaylistSimilarity(method="feature_based")
 
     print(f"Playlist 1: {P.get('name', 'Untitled')} ({len(P['tracks'])} tracks)")
     print(f"Playlist 2: {Q.get('name', 'Untitled')} ({len(Q['tracks'])} tracks)")
@@ -132,7 +134,7 @@ def main():
     # Step 7: Playlist Continuation Demo
     # ================================================================
     print("STEP 7: Playlist Continuation Demo (Task 5)")
-    print("-"*70)
+    print("-" * 70)
 
     continuation = PlaylistContinuation()
 
@@ -140,7 +142,7 @@ def main():
     print()
 
     # Use tracks from second playlist as candidates
-    candidates = Q['tracks'][:min(10, len(Q['tracks']))]
+    candidates = Q["tracks"][: min(10, len(Q["tracks"]))]
     print(f"Evaluating {len(candidates)} candidate tracks...")
     print()
 
@@ -168,9 +170,9 @@ def main():
     # ================================================================
     spark.stop()
 
-    print("="*70)
+    print("=" * 70)
     print("PIPELINE COMPLETE")
-    print("="*70)
+    print("=" * 70)
     print()
     print("Summary:")
     print("  ✓ Dataset processed")

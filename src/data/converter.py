@@ -9,7 +9,7 @@ from typing import Optional
 from pyspark.sql import SparkSession
 
 # Add project root to path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../.."))
 import config
 
 
@@ -35,7 +35,11 @@ def create_spark_session(app_name: str = "MPD_JSON_to_Parquet") -> SparkSession:
     return builder.getOrCreate()
 
 
-def convert_json_to_parquet(input_path: Optional[str] = None, output_path: Optional[str] = None, show_preview: bool = True) -> bool:
+def convert_json_to_parquet(
+    input_path: Optional[str] = None,
+    output_path: Optional[str] = None,
+    show_preview: bool = True,
+) -> bool:
     """
     Convert Million Playlist Dataset from JSON to Parquet format.
 
@@ -52,9 +56,9 @@ def convert_json_to_parquet(input_path: Optional[str] = None, output_path: Optio
     Returns:
         bool: True if successful, False otherwise
     """
-    print("="*70)
+    print("=" * 70)
     print("JSON TO PARQUET CONVERSION")
-    print("="*70)
+    print("=" * 70)
     print()
 
     # Use config paths if not specified
@@ -72,7 +76,7 @@ def convert_json_to_parquet(input_path: Optional[str] = None, output_path: Optio
         return False
 
     # Check if JSON files exist
-    json_files = [f for f in os.listdir(input_dir) if f.endswith('.json')]
+    json_files = [f for f in os.listdir(input_dir) if f.endswith(".json")]
     if not json_files:
         print(f"ERROR: No JSON files found in: {input_dir}")
         print()
@@ -95,10 +99,11 @@ def convert_json_to_parquet(input_path: Optional[str] = None, output_path: Optio
         print("(This may take 2-3 minutes for full dataset)")
         print()
 
-        df = spark.read \
-            .option("multiLine", True) \
-            .option("mode", "PERMISSIVE") \
+        df = (
+            spark.read.option("multiLine", True)
+            .option("mode", "PERMISSIVE")
             .json(input_path)
+        )
 
         print("✓ JSON files loaded")
         print()
@@ -121,13 +126,11 @@ def convert_json_to_parquet(input_path: Optional[str] = None, output_path: Optio
         print("(This may take 2-3 minutes)")
         print()
 
-        df.write \
-            .mode("overwrite") \
-            .parquet(output_path)
+        df.write.mode("overwrite").parquet(output_path)
 
-        print("="*70)
+        print("=" * 70)
         print("CONVERSION COMPLETE")
-        print("="*70)
+        print("=" * 70)
         print(f"Parquet data saved to: {output_path}")
         print()
 
@@ -152,9 +155,9 @@ def convert_json_to_parquet(input_path: Optional[str] = None, output_path: Optio
 
     except Exception as e:
         print()
-        print("="*70)
+        print("=" * 70)
         print("CONVERSION FAILED")
-        print("="*70)
+        print("=" * 70)
         print(f"Error: {e}")
         print()
         return False

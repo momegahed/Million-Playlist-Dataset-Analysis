@@ -15,7 +15,7 @@ from scipy.sparse import lil_matrix, csr_matrix as CSRMatrix
 from sklearn.metrics.pairwise import cosine_similarity
 
 # Add project root to path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../.."))
 import config
 from src.similarity.track_similarity import TrackSimilarity
 
@@ -27,8 +27,8 @@ class PlaylistSimilarity:
 
     def __init__(
         self,
-        method: str = 'feature_based',
-        track_similarity_calculator: Optional[TrackSimilarity] = None
+        method: str = "feature_based",
+        track_similarity_calculator: Optional[TrackSimilarity] = None,
     ) -> None:
         """
         Initialize playlist similarity calculator.
@@ -40,7 +40,9 @@ class PlaylistSimilarity:
             track_similarity_calculator: TrackSimilarity instance (for feature_based method)
         """
         self.method: str = method
-        self.track_sim_calc: TrackSimilarity = track_similarity_calculator or TrackSimilarity('feature_based')
+        self.track_sim_calc: TrackSimilarity = (
+            track_similarity_calculator or TrackSimilarity("feature_based")
+        )
 
         # For overlap method
         self.playlists: List[Dict[str, Any]] = []
@@ -55,7 +57,9 @@ class PlaylistSimilarity:
     # Feature-Based Similarity
     # ================================================================
 
-    def feature_based_similarity(self, playlist1: Dict[str, Any], playlist2: Dict[str, Any]) -> float:
+    def feature_based_similarity(
+        self, playlist1: Dict[str, Any], playlist2: Dict[str, Any]
+    ) -> float:
         """
         Compute similarity using average pairwise track similarity.
 
@@ -68,12 +72,12 @@ class PlaylistSimilarity:
         Returns:
             float: Similarity score between 0 and 1
         """
-        if not playlist1['tracks'] or not playlist2['tracks']:
+        if not playlist1["tracks"] or not playlist2["tracks"]:
             return 0.0
 
         similarities = []
-        for t1 in playlist1['tracks']:
-            for t2 in playlist2['tracks']:
+        for t1 in playlist1["tracks"]:
+            for t2 in playlist2["tracks"]:
                 sim = self.track_sim_calc.feature_based_similarity(t1, t2)
                 similarities.append(sim)
 
@@ -96,8 +100,8 @@ class PlaylistSimilarity:
 
         # Build playlist-track mapping
         for playlist in playlists:
-            pid = playlist['pid']
-            tracks = set(track['track_uri'] for track in playlist['tracks'])
+            pid = playlist["pid"]
+            tracks = set(track["track_uri"] for track in playlist["tracks"])
             self.playlist_tracks[pid] = tracks
             self.all_tracks.update(tracks)
 
@@ -106,7 +110,9 @@ class PlaylistSimilarity:
 
         # Create indices
         self.track_to_idx = {track: idx for idx, track in enumerate(self.all_tracks)}
-        self.playlist_to_idx = {pid: idx for idx, pid in enumerate(self.playlist_tracks.keys())}
+        self.playlist_to_idx = {
+            pid: idx for idx, pid in enumerate(self.playlist_tracks.keys())
+        }
         self.idx_to_playlist = {idx: pid for pid, idx in self.playlist_to_idx.items()}
 
         # Build sparse matrix (playlists × tracks)
@@ -115,7 +121,9 @@ class PlaylistSimilarity:
 
         print(f"  Building sparse matrix ({num_playlists:,} × {num_tracks:,})...")
 
-        self.playlist_track_matrix = lil_matrix((num_playlists, num_tracks), dtype=np.int8)
+        self.playlist_track_matrix = lil_matrix(
+            (num_playlists, num_tracks), dtype=np.int8
+        )
 
         for pid, tracks in self.playlist_tracks.items():
             playlist_idx = self.playlist_to_idx[pid]
@@ -126,7 +134,9 @@ class PlaylistSimilarity:
         # Convert to CSR for fast operations
         self.playlist_track_matrix = self.playlist_track_matrix.tocsr()
 
-        print(f"  Matrix size: {self.playlist_track_matrix.data.nbytes / (1024**2):.1f} MB")
+        print(
+            f"  Matrix size: {self.playlist_track_matrix.data.nbytes / (1024**2):.1f} MB"
+        )
         print("✓ Model built")
 
     def jaccard_similarity_overlap(self, pid1: int, pid2: int) -> float:
@@ -181,10 +191,7 @@ class PlaylistSimilarity:
         return round(float(similarity), 4)
 
     def find_similar_playlists_overlap(
-        self,
-        pid: int,
-        n: int = 10,
-        metric: str = 'cosine'
+        self, pid: int, n: int = 10, metric: str = "cosine"
     ) -> List[Tuple[int, float, str]]:
         """
         Find most similar playlists using track overlap.
@@ -202,26 +209,26 @@ class PlaylistSimilarity:
 
         playlist_idx = self.playlist_to_idx[pid]
 
-        if metric == 'cosine':
+        if metric == "cosine":
             # Vectorized cosine similarity
             playlist_vec = self.playlist_track_matrix[playlist_idx]
-            similarities_vec = cosine_similarity(playlist_vec, self.playlist_track_matrix)[0]
+            similarities_vec = cosine_similarity(
+                playlist_vec, self.playlist_track_matrix
+            )[0]
 
             # Get top N (excluding itself)
-            top_indices = np.argsort(similarities_vec)[::-1][1:n+1]
+            top_indices = np.argsort(similarities_vec)[::-1][1 : n + 1]
 
             results = []
             for idx in top_indices:
                 other_pid = self.idx_to_playlist[idx]
                 playlist_name = next(
-                    (p['name'] for p in self.playlists if p['pid'] == other_pid),
-                    'Unknown'
+                    (p["name"] for p in self.playlists if p["pid"] == other_pid),
+                    "Unknown",
                 )
-                results.append((
-                    other_pid,
-                    round(float(similarities_vec[idx]), 4),
-                    playlist_name
-                ))
+                results.append(
+                    (other_pid, round(float(similarities_vec[idx]), 4), playlist_name)
+                )
             return results
 
         else:  # jaccard
@@ -232,8 +239,12 @@ class PlaylistSimilarity:
                     sim = self.jaccard_similarity_overlap(pid, other_pid)
                     if sim > 0:
                         playlist_name = next(
-                            (p['name'] for p in self.playlists if p['pid'] == other_pid),
-                            'Unknown'
+                            (
+                                p["name"]
+                                for p in self.playlists
+                                if p["pid"] == other_pid
+                            ),
+                            "Unknown",
                         )
                         similarities.append((other_pid, sim, playlist_name))
 
@@ -254,9 +265,9 @@ class PlaylistSimilarity:
         Returns:
             float: Similarity score between 0 and 1
         """
-        if self.method == 'feature_based':
+        if self.method == "feature_based":
             return self.feature_based_similarity(playlist1, playlist2)
-        elif self.method == 'overlap':
+        elif self.method == "overlap":
             # Assumes playlist1, playlist2 are PIDs
             return self.cosine_similarity_overlap(playlist1, playlist2)
         else:

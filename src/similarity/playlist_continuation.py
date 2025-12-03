@@ -8,7 +8,7 @@ import sys
 from typing import Dict, List, Tuple, Optional, Any, Union
 
 # Add project root to path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../.."))
 from src.similarity.track_similarity import TrackSimilarity
 
 
@@ -20,21 +20,27 @@ class PlaylistContinuation:
     with all tracks in the playlist. Recommend track with highest score.
     """
 
-    def __init__(self, track_similarity_calculator: Optional[TrackSimilarity] = None) -> None:
+    def __init__(
+        self, track_similarity_calculator: Optional[TrackSimilarity] = None
+    ) -> None:
         """
         Initialize playlist continuation engine.
 
         Args:
             track_similarity_calculator: TrackSimilarity instance
         """
-        self.track_sim_calc: TrackSimilarity = track_similarity_calculator or TrackSimilarity('feature_based')
+        self.track_sim_calc: TrackSimilarity = (
+            track_similarity_calculator or TrackSimilarity("feature_based")
+        )
 
     def suggest_track(
         self,
         playlist: Dict[str, Any],
         candidate_tracks: List[Dict[str, Any]],
-        top_n: int = 1
-    ) -> Union[Tuple[Optional[Dict[str, Any]], float], List[Tuple[Dict[str, Any], float]]]:
+        top_n: int = 1,
+    ) -> Union[
+        Tuple[Optional[Dict[str, Any]], float], List[Tuple[Dict[str, Any], float]]
+    ]:
         """
         Suggest best-fitting tracks from candidates.
 
@@ -52,7 +58,7 @@ class PlaylistContinuation:
             If top_n=1: Tuple of (best_track, score)
             If top_n>1: List of tuples [(track, score), ...]
         """
-        if not playlist['tracks'] or not candidate_tracks:
+        if not playlist["tracks"] or not candidate_tracks:
             return (None, 0.0) if top_n == 1 else []
 
         # Compute score for each candidate
@@ -60,9 +66,9 @@ class PlaylistContinuation:
 
         for candidate in candidate_tracks:
             score = 0.0
-            for track in playlist['tracks']:
+            for track in playlist["tracks"]:
                 score += self.track_sim_calc.feature_based_similarity(track, candidate)
-            score /= len(playlist['tracks'])
+            score /= len(playlist["tracks"])
 
             scored_candidates.append((candidate, round(score, 4)))
 
@@ -80,7 +86,7 @@ class PlaylistContinuation:
         playlist: Dict[str, Any],
         track_pool: List[Dict[str, Any]],
         top_n: int = 5,
-        exclude_existing: bool = True
+        exclude_existing: bool = True,
     ) -> List[Tuple[Dict[str, Any], float, str]]:
         """
         Suggest tracks from a large pool, with optional filtering.
@@ -96,12 +102,13 @@ class PlaylistContinuation:
         """
         if exclude_existing:
             # Get URIs of existing tracks
-            existing_uris = set(track.get('track_uri') for track in playlist['tracks'])
+            existing_uris = set(track.get("track_uri") for track in playlist["tracks"])
 
             # Filter candidates
             candidates = [
-                track for track in track_pool
-                if track.get('track_uri') not in existing_uris
+                track
+                for track in track_pool
+                if track.get("track_uri") not in existing_uris
             ]
         else:
             candidates = track_pool
@@ -127,9 +134,7 @@ class PlaylistContinuation:
         return results
 
     def explain_recommendation(
-        self,
-        playlist: Dict[str, Any],
-        recommended_track: Dict[str, Any]
+        self, playlist: Dict[str, Any], recommended_track: Dict[str, Any]
     ) -> Dict[str, Any]:
         """
         Explain why a track was recommended.
@@ -145,45 +150,50 @@ class PlaylistContinuation:
         max_sim = 0.0
         most_similar_track = None
 
-        for track in playlist['tracks']:
+        for track in playlist["tracks"]:
             sim = self.track_sim_calc.feature_based_similarity(track, recommended_track)
             if sim > max_sim:
                 max_sim = sim
                 most_similar_track = track
 
         explanation = {
-            'overall_score': self.suggest_track(
-                playlist,
-                [recommended_track],
-                top_n=1
-            )[1],
-            'most_similar_track': most_similar_track,
-            'max_similarity': round(max_sim, 4),
-            'reasons': []
+            "overall_score": self.suggest_track(playlist, [recommended_track], top_n=1)[
+                1
+            ],
+            "most_similar_track": most_similar_track,
+            "max_similarity": round(max_sim, 4),
+            "reasons": [],
         }
 
         # Analyze similarity reasons
         if most_similar_track:
-            if recommended_track.get('artist_name') == most_similar_track.get('artist_name'):
-                explanation['reasons'].append(
+            if recommended_track.get("artist_name") == most_similar_track.get(
+                "artist_name"
+            ):
+                explanation["reasons"].append(
                     f"Same artist: {recommended_track.get('artist_name')}"
                 )
 
-            if recommended_track.get('album_name') == most_similar_track.get('album_name'):
-                explanation['reasons'].append(
+            if recommended_track.get("album_name") == most_similar_track.get(
+                "album_name"
+            ):
+                explanation["reasons"].append(
                     f"Same album: {recommended_track.get('album_name')}"
                 )
 
-            duration_diff = abs(
-                recommended_track.get('duration_ms', 0) -
-                most_similar_track.get('duration_ms', 0)
-            ) / 1000  # Convert to seconds
+            duration_diff = (
+                abs(
+                    recommended_track.get("duration_ms", 0)
+                    - most_similar_track.get("duration_ms", 0)
+                )
+                / 1000
+            )  # Convert to seconds
             if duration_diff < 30:
-                explanation['reasons'].append(
-                    f"Similar duration (~{int(recommended_track.get('duration_ms', 0)/1000)}s)"
+                explanation["reasons"].append(
+                    f"Similar duration (~{int(recommended_track.get('duration_ms', 0) / 1000)}s)"
                 )
 
-        if not explanation['reasons']:
-            explanation['reasons'].append("General musical similarity")
+        if not explanation["reasons"]:
+            explanation["reasons"].append("General musical similarity")
 
         return explanation

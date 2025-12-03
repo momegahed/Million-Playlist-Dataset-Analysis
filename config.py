@@ -12,21 +12,29 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 # Dataset Path Configuration
 # ============================================================
 
+
 def get_data_path():
     """
     Auto-detect or manually set the path to the dataset.
     Tries multiple common locations.
     """
     # Option 1: Check for manual override
-    manual_path = os.environ.get('MPD_DATA_PATH')
+    manual_path = os.environ.get("MPD_DATA_PATH")
     if manual_path and os.path.exists(manual_path):
         return manual_path
 
     # Option 2: Try kagglehub cache (common location after download)
     home = os.path.expanduser("~")
     kaggle_cache = os.path.join(
-        home, ".cache", "kagglehub", "datasets",
-        "himanshuwagh", "spotify-million", "versions", "1", "data"
+        home,
+        ".cache",
+        "kagglehub",
+        "datasets",
+        "himanshuwagh",
+        "spotify-million",
+        "versions",
+        "1",
+        "data",
     )
     if os.path.exists(kaggle_cache):
         return kaggle_cache
@@ -76,7 +84,7 @@ SPARK_CONFIG = {
     "spark.sql.parquet.columnarReaderBatchSize": "512",
     # Java 18+ compatibility: Disable security manager
     "spark.driver.extraJavaOptions": "-Djava.security.manager=allow",
-    "spark.executor.extraJavaOptions": "-Djava.security.manager=allow"
+    "spark.executor.extraJavaOptions": "-Djava.security.manager=allow",
 }
 
 # ============================================================
@@ -84,11 +92,7 @@ SPARK_CONFIG = {
 # ============================================================
 
 # Feature-based similarity weights (Ricou's approach)
-FEATURE_WEIGHTS = {
-    "artist": 0.45,
-    "duration": 0.35,
-    "album": 0.20
-}
+FEATURE_WEIGHTS = {"artist": 0.45, "duration": 0.35, "album": 0.20}
 
 # Maximum duration difference for normalization (5 minutes in milliseconds)
 MAX_DURATION_DIFF = 300000
@@ -97,17 +101,19 @@ MAX_DURATION_DIFF = 300000
 COLLAB_PARAMS = {
     "sample_fraction": 0.12,  # Use 12% of dataset for efficiency
     "min_track_occurrences": 2,  # Minimum playlists a track must appear in
-    "similarity_threshold": 0.1  # Minimum similarity score to consider
+    "similarity_threshold": 0.1,  # Minimum similarity score to consider
 }
 
 # ============================================================
 # Helper Functions
 # ============================================================
 
+
 def download_dataset():
     """Download dataset from Kaggle using kagglehub"""
     try:
         import kagglehub
+
         path = kagglehub.dataset_download("himanshuwagh/spotify-million")
         print(f"Dataset downloaded to: {path}")
         return path
@@ -122,16 +128,16 @@ def download_dataset():
 
 def print_config():
     """Print current configuration for debugging"""
-    print("="*70)
+    print("=" * 70)
     print("CONFIGURATION")
-    print("="*70)
+    print("=" * 70)
     print(f"Base Directory: {BASE_DIR}")
     print(f"Data Path: {DATA_PATH}")
     print(f"Parquet Path: {PARQUET_DATA_PATH}")
     print(f"Output Directory: {OUTPUT_DIR}")
     print(f"Data exists: {os.path.exists(DATA_PATH)}")
     print(f"Parquet exists: {os.path.exists(PARQUET_DATA_PATH)}")
-    print("="*70)
+    print("=" * 70)
 
 
 if __name__ == "__main__":

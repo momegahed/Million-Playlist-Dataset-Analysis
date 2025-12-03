@@ -74,9 +74,13 @@ class PipelineOrchestrator:
 
         # Check if data already exists
         if skip_if_exists and os.path.exists(config.DATA_PATH):
-            json_files = [f for f in os.listdir(config.DATA_PATH) if f.endswith('.json')]
+            json_files = [
+                f for f in os.listdir(config.DATA_PATH) if f.endswith(".json")
+            ]
             if json_files:
-                self.log(f"Data already exists ({len(json_files)} files), skipping download")
+                self.log(
+                    f"Data already exists ({len(json_files)} files), skipping download"
+                )
                 self.stage_timer_end(stage_name, start)
                 return True
 
@@ -100,9 +104,14 @@ class PipelineOrchestrator:
         start = self.stage_timer_start(stage_name)
 
         # Check if Parquet already exists
-        if skip_if_exists and self.check_artifact(config.PARQUET_DATA_PATH, "Parquet data"):
-            parquet_files = [f for f in os.listdir(config.PARQUET_DATA_PATH)
-                           if f.endswith('.parquet')]
+        if skip_if_exists and self.check_artifact(
+            config.PARQUET_DATA_PATH, "Parquet data"
+        ):
+            parquet_files = [
+                f
+                for f in os.listdir(config.PARQUET_DATA_PATH)
+                if f.endswith(".parquet")
+            ]
             if parquet_files:
                 self.log("Parquet data already exists, skipping conversion")
                 self.stage_timer_end(stage_name, start)
@@ -129,11 +138,11 @@ class PipelineOrchestrator:
         # Check if statistics already exist
         if not force_regenerate:
             required_plots = [
-                'artist_diversity_distribution.png',
-                'followers_log_distribution.png',
-                'playlist_length_distribution.png',
-                'top_artists.png',
-                'top_tracks.png'
+                "artist_diversity_distribution.png",
+                "followers_log_distribution.png",
+                "playlist_length_distribution.png",
+                "top_artists.png",
+                "top_tracks.png",
             ]
 
             all_exist = all(
@@ -165,7 +174,7 @@ class PipelineOrchestrator:
         stage_name = "Stage 4: Model Training"
         start = self.stage_timer_start(stage_name)
 
-        self.log(f"Training models on {sample_fraction*100:.0f}% of data...")
+        self.log(f"Training models on {sample_fraction * 100:.0f}% of data...")
 
         try:
             from src.similarity.track_similarity import TrackSimilarity
@@ -173,39 +182,47 @@ class PipelineOrchestrator:
             import pickle
 
             # Load sample data
-            playlists, spark = load_playlists_from_parquet(sample_fraction=sample_fraction)
+            playlists, spark = load_playlists_from_parquet(
+                sample_fraction=sample_fraction
+            )
 
             # Train track similarity model
             self.log("Training track similarity model...")
-            track_model = TrackSimilarity(method='collaborative')
+            track_model = TrackSimilarity(method="collaborative")
             track_model.fit_collaborative(playlists)
 
             # Save model
-            model_path = os.path.join('models', 'track_similarity.pkl')
-            with open(model_path, 'wb') as f:
-                pickle.dump({
-                    'track_to_playlists': track_model.track_to_playlists,
-                    'track_to_idx': track_model.track_to_idx,
-                    'idx_to_track': track_model.idx_to_track,
-                    'track_data': track_model.track_data,
-                    'matrix': track_model.track_playlist_matrix
-                }, f)
+            model_path = os.path.join("models", "track_similarity.pkl")
+            with open(model_path, "wb") as f:
+                pickle.dump(
+                    {
+                        "track_to_playlists": track_model.track_to_playlists,
+                        "track_to_idx": track_model.track_to_idx,
+                        "idx_to_track": track_model.idx_to_track,
+                        "track_data": track_model.track_data,
+                        "matrix": track_model.track_playlist_matrix,
+                    },
+                    f,
+                )
             self.log(f"✓ Saved track similarity model to {model_path}")
 
             # Train playlist similarity model
             self.log("Training playlist similarity model...")
-            playlist_model = PlaylistSimilarity(method='overlap')
+            playlist_model = PlaylistSimilarity(method="overlap")
             playlist_model.fit_overlap(playlists)
 
             # Save model
-            model_path = os.path.join('models', 'playlist_similarity.pkl')
-            with open(model_path, 'wb') as f:
-                pickle.dump({
-                    'playlist_tracks': playlist_model.playlist_tracks,
-                    'playlist_to_idx': playlist_model.playlist_to_idx,
-                    'idx_to_playlist': playlist_model.idx_to_playlist,
-                    'matrix': playlist_model.playlist_track_matrix
-                }, f)
+            model_path = os.path.join("models", "playlist_similarity.pkl")
+            with open(model_path, "wb") as f:
+                pickle.dump(
+                    {
+                        "playlist_tracks": playlist_model.playlist_tracks,
+                        "playlist_to_idx": playlist_model.playlist_to_idx,
+                        "idx_to_playlist": playlist_model.idx_to_playlist,
+                        "matrix": playlist_model.playlist_track_matrix,
+                    },
+                    f,
+                )
             self.log(f"✓ Saved playlist similarity model to {model_path}")
 
             spark.stop()
@@ -226,9 +243,9 @@ class PipelineOrchestrator:
             skip_existing: Skip stages if artifacts already exist
             train_models: Whether to train and save collaborative models
         """
-        self.log("="*70)
+        self.log("=" * 70)
         self.log("DATA PIPELINE ORCHESTRATOR")
-        self.log("="*70)
+        self.log("=" * 70)
         self.log("")
 
         self.start_time = time.time()
@@ -260,9 +277,9 @@ class PipelineOrchestrator:
         total_time = time.time() - self.start_time
 
         self.log("")
-        self.log("="*70)
+        self.log("=" * 70)
         self.log("PIPELINE COMPLETE")
-        self.log("="*70)
+        self.log("=" * 70)
         self.log(f"Total execution time: {total_time:.2f}s")
         self.log("")
         self.log("Stage Breakdown:")
@@ -274,7 +291,7 @@ class PipelineOrchestrator:
         self.log("Stored Artifacts:")
         self.check_artifact(config.PARQUET_DATA_PATH, "Parquet data")
         self.check_artifact(config.OUTPUT_DIR, "Statistics")
-        self.check_artifact('models', "Models")
+        self.check_artifact("models", "Models")
         self.log("")
 
         return True
@@ -286,29 +303,25 @@ def main():
     )
 
     parser.add_argument(
-        '--mode',
-        choices=['full', 'incremental', 'stats-only'],
-        default='full',
-        help='Pipeline execution mode'
+        "--mode",
+        choices=["full", "incremental", "stats-only"],
+        default="full",
+        help="Pipeline execution mode",
     )
 
     parser.add_argument(
-        '--train-models',
-        action='store_true',
-        help='Train and save collaborative filtering models'
+        "--train-models",
+        action="store_true",
+        help="Train and save collaborative filtering models",
     )
 
     parser.add_argument(
-        '--force',
-        action='store_true',
-        help='Force re-execution of all stages (ignore existing artifacts)'
+        "--force",
+        action="store_true",
+        help="Force re-execution of all stages (ignore existing artifacts)",
     )
 
-    parser.add_argument(
-        '--quiet',
-        action='store_true',
-        help='Suppress verbose output'
-    )
+    parser.add_argument("--quiet", action="store_true", help="Suppress verbose output")
 
     args = parser.parse_args()
 
@@ -316,15 +329,14 @@ def main():
     orchestrator = PipelineOrchestrator(verbose=not args.quiet)
 
     # Execute pipeline
-    if args.mode == 'full':
+    if args.mode == "full":
         success = orchestrator.run_full_pipeline(
-            skip_existing=not args.force,
-            train_models=args.train_models
+            skip_existing=not args.force, train_models=args.train_models
         )
-    elif args.mode == 'incremental':
+    elif args.mode == "incremental":
         orchestrator.log("Incremental mode not yet implemented", "ERROR")
         success = False
-    elif args.mode == 'stats-only':
+    elif args.mode == "stats-only":
         success = orchestrator.run_stage_3_statistics(force_regenerate=True)
 
     sys.exit(0 if success else 1)

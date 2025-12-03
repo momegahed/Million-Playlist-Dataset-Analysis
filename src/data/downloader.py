@@ -8,7 +8,7 @@ import sys
 from typing import Optional
 
 # Add project root to path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../..'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../.."))
 import config
 
 
@@ -19,9 +19,9 @@ def download_dataset() -> Optional[str]:
     Returns:
         str: Path to downloaded dataset, or None if failed
     """
-    print("="*70)
+    print("=" * 70)
     print("DOWNLOADING MILLION PLAYLIST DATASET")
-    print("="*70)
+    print("=" * 70)
     print()
 
     try:
@@ -45,9 +45,9 @@ def download_dataset() -> Optional[str]:
         path = kagglehub.dataset_download("himanshuwagh/spotify-million")
 
         print()
-        print("="*70)
+        print("=" * 70)
         print("DOWNLOAD COMPLETE")
-        print("="*70)
+        print("=" * 70)
         print(f"Dataset path: {path}")
         print()
 
@@ -64,9 +64,9 @@ def download_dataset() -> Optional[str]:
 
     except Exception as e:
         print()
-        print("="*70)
+        print("=" * 70)
         print("DOWNLOAD FAILED")
-        print("="*70)
+        print("=" * 70)
         print(f"Error: {e}")
         print()
         print("Please check:")

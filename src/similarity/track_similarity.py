@@ -228,6 +228,39 @@ class TrackSimilarity:
         similarity = cosine_similarity(vec1, vec2)[0, 0]
         return round(float(similarity), 4)
 
+    def hybrid_similarity(
+        self, track_uri1: str, track_uri2: str, alpha: float = 0.6
+    ) -> float:
+        """
+        Compute hybrid similarity combining Jaccard and Cosine.
+
+        The hybrid approach combines the complementary strengths:
+        - Jaccard captures absolute co-occurrence
+        - Cosine captures relative co-occurrence (less biased by popularity)
+
+        Formula: hybrid = alpha × cosine + (1-alpha) × jaccard
+
+        Args:
+            track_uri1: First track URI
+            track_uri2: Second track URI
+            alpha: Weight for cosine similarity (0-1). Default 0.6.
+
+        Returns:
+            float: Hybrid similarity score [0, 1]
+
+        Recommended alpha values:
+            - 0.3: Favor Jaccard (absolute co-occurrence)
+            - 0.6: Balanced (recommended default)
+            - 0.8: Favor Cosine (relative co-occurrence, niche discovery)
+        """
+        jaccard = self.jaccard_similarity(track_uri1, track_uri2)
+        cosine = self.cosine_similarity_collaborative(track_uri1, track_uri2)
+
+        # Weighted combination
+        hybrid = alpha * cosine + (1 - alpha) * jaccard
+
+        return round(float(hybrid), 4)
+
     def find_similar_tracks_collaborative(
         self, track_uri: str, n: int = 10, metric: str = "cosine"
     ) -> List[Tuple[str, float, str, str]]:
@@ -294,6 +327,68 @@ class TrackSimilarity:
 
             similarities.sort(key=lambda x: x[1], reverse=True)
             return similarities[:n]
+
+    def find_similar_tracks_hybrid(
+        self, track_uri: str, n: int = 20, alpha: float = 0.6
+    ) -> List[Tuple[str, float, float, float, str, str]]:
+        """
+        Find n most similar tracks using HYBRID similarity (Jaccard + Cosine).
+
+        This method combines the strengths of both Jaccard and Cosine:
+        - Jaccard captures absolute co-occurrence
+        - Cosine captures relative co-occurrence (less biased by popularity)
+
+        Args:
+            track_uri: Track URI to find similar tracks for
+            n: Number of similar tracks to return
+            alpha: Weight for cosine (default 0.6 = 60% cosine, 40% jaccard)
+
+        Returns:
+            list: Tuples of (uri, hybrid_score, jaccard_score, cosine_score, track_name, artist_name)
+        """
+        if track_uri not in self.track_to_idx:
+            return []
+
+        # Get candidates from both methods (cast to 2*n for better coverage)
+        jaccard_results = self.find_similar_tracks_collaborative(
+            track_uri, n=n * 2, metric="jaccard"
+        )
+        cosine_results = self.find_similar_tracks_collaborative(
+            track_uri, n=n * 2, metric="cosine"
+        )
+
+        # Combine all unique candidates
+        all_candidates = set()
+        for uri, _, _, _ in jaccard_results:
+            all_candidates.add(uri)
+        for uri, _, _, _ in cosine_results:
+            all_candidates.add(uri)
+
+        # Compute hybrid score for each candidate
+        hybrid_scores = []
+        for candidate_uri in all_candidates:
+            jaccard_score = self.jaccard_similarity(track_uri, candidate_uri)
+            cosine_score = self.cosine_similarity_collaborative(
+                track_uri, candidate_uri
+            )
+            hybrid_score = alpha * cosine_score + (1 - alpha) * jaccard_score
+
+            hybrid_scores.append(
+                (
+                    candidate_uri,
+                    hybrid_score,
+                    jaccard_score,
+                    cosine_score,
+                    self.track_data.get(candidate_uri, {}).get("track_name", "Unknown"),
+                    self.track_data.get(candidate_uri, {}).get(
+                        "artist_name", "Unknown"
+                    ),
+                )
+            )
+
+        # Sort by hybrid score and return top N
+        hybrid_scores.sort(key=lambda x: x[1], reverse=True)
+        return hybrid_scores[:n]
 
     # ================================================================
     # Unified Interface

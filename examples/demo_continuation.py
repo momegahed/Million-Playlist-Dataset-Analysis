@@ -152,6 +152,98 @@ def main():
         print(f"  Reasons: {', '.join(explanation['reasons'])}")
         print()
 
+    # ================================================================
+    # Example 5: Collaborative Filtering (NEW - Kane's Enhancement)
+    # ================================================================
+    print("EXAMPLE 5: Collaborative Filtering with Sequential Patterns")
+    print("-" * 70)
+    print("Uses hybrid playlist similarity + Markov chain transitions")
+    print()
+
+    response_collab = input("Build collaborative model? (requires more data) (y/n): ")
+    if response_collab.lower() == "y":
+        print()
+        print("Loading more playlists for collaborative filtering...")
+        playlists_large, _ = load_playlists_from_parquet(sample_fraction=0.05)
+
+        continuation_collab = PlaylistContinuation()
+        continuation_collab.fit_collaborative(playlists_large)
+        print()
+
+        # Use first half of a playlist as input
+        test_pl = playlists_large[5]
+        track_uris = [t["track_uri"] for t in test_pl["tracks"]]
+        partial_tracks = track_uris[: len(track_uris) // 2]
+
+        print(f"Test Playlist: {test_pl.get('name', 'Untitled')}")
+        print(f"  Total tracks: {len(track_uris)}")
+        print(f"  Using first {len(partial_tracks)} tracks as input")
+        print()
+
+        # Generate recommendations
+        recommendations = continuation_collab.recommend_tracks_collaborative(
+            partial_playlist={"tracks": partial_tracks},
+            n_similar=30,
+            n_recommendations=5,
+            use_transitions=True,
+            position_weight=True,
+        )
+
+        print("Top 5 Collaborative Filtering Recommendations:")
+        print("-" * 70)
+        for i, (uri, score, name, artist, count) in enumerate(recommendations, 1):
+            print(f"\n{i}. {name}")
+            print(f"   Artist: {artist}")
+            print(f"   Score: {score:.4f}")
+            print(f"   Appears in {count} similar playlists")
+
+        print()
+        print("How it works:")
+        print(
+            "  ✓ Finds similar playlists using HYBRID similarity (0.6×cosine + 0.4×jaccard)"
+        )
+        print("  ✓ Collects tracks from similar playlists")
+        print("  ✓ Adds bonus for sequential patterns (what tracks follow which)")
+        print("  ✓ Weights by track position (earlier tracks matter more)")
+        print()
+
+        # Compare with feature-based
+        print("COMPARISON: Feature-based vs Collaborative Filtering")
+        print("-" * 70)
+        continuation_feature = PlaylistContinuation()
+        candidates_for_comparison = []
+        for pl in playlists_large[10:20]:
+            for t in pl["tracks"][:5]:
+                if t["track_uri"] not in partial_tracks:
+                    candidates_for_comparison.append(t)
+                    if len(candidates_for_comparison) >= 50:
+                        break
+            if len(candidates_for_comparison) >= 50:
+                break
+
+        if candidates_for_comparison:
+            feature_recs = continuation_feature.suggest_track(
+                {"tracks": [t for t in test_pl["tracks"][: len(partial_tracks)]]},
+                candidates_for_comparison,
+                top_n=3,
+            )
+
+            print("\nFeature-based Top 3:")
+            for i, (track, score) in enumerate(feature_recs, 1):
+                print(f"  {i}. {track['track_name'][:40]:40s} | {score:.4f}")
+
+            print("\nCollaborative Filtering Top 3:")
+            for i, (uri, score, name, artist, count) in enumerate(
+                recommendations[:3], 1
+            ):
+                print(f"  {i}. {name[:40]:40s} | {score:.4f}")
+
+            print()
+            print(
+                "Note: Collaborative filtering leverages patterns from ALL playlists!"
+            )
+            print()
+
     # Cleanup
     spark.stop()
 
@@ -161,9 +253,10 @@ def main():
     print()
     print("Key Takeaways:")
     print("  • Playlist continuation recommends tracks that fit the playlist's style")
-    print("  • Recommendations are based on similarity to existing tracks")
-    print("  • Multiple algorithms can be used for different use cases")
-    print("  • Explanations help users understand why tracks were recommended")
+    print("  • Feature-based: Uses track metadata similarity")
+    print("  • Collaborative filtering: Uses patterns from similar playlists")
+    print("  • Hybrid approach combines multiple similarity metrics")
+    print("  • Sequential patterns capture track transition probabilities")
     print()
 
 

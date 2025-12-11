@@ -102,23 +102,47 @@ def main():
         ):
             jaccard = playlist_sim_overlap.jaccard_similarity_overlap(pid1, pid2)
             cosine = playlist_sim_overlap.cosine_similarity_overlap(pid1, pid2)
+            hybrid = playlist_sim_overlap.hybrid_similarity_overlap(
+                pid1, pid2, alpha=0.6
+            )
 
-            print(f"Jaccard Similarity: {jaccard:.4f}")
-            print(f"Cosine Similarity: {cosine:.4f}")
+            print("Comparing similarity metrics for these two playlists:")
+            print(f"  Jaccard Similarity: {jaccard:.4f}")
+            print(f"  Cosine Similarity: {cosine:.4f}")
+            print(f"  Hybrid Similarity: {hybrid:.4f} ⭐ (0.6×cosine + 0.4×jaccard)")
             print()
 
-            # Find similar playlists to P
+            # Find similar playlists to P using different methods
             print(f"Finding playlists similar to: {P.get('name', 'Untitled')}")
             print()
 
-            similar_playlists = playlist_sim_overlap.find_similar_playlists_overlap(
+            similar_jaccard = playlist_sim_overlap.find_similar_playlists_overlap(
+                pid1, n=5, metric="jaccard"
+            )
+            similar_cosine = playlist_sim_overlap.find_similar_playlists_overlap(
                 pid1, n=5, metric="cosine"
             )
+            similar_hybrid = playlist_sim_overlap.find_similar_playlists_hybrid(
+                pid1, n=5, alpha=0.6
+            )
 
-            print("Top 5 Similar Playlists:")
-            print("-" * 70)
-            for i, (pid, score, name) in enumerate(similar_playlists, 1):
-                print(f"{i}. {name[:50]:50s} | Score: {score:.4f}")
+            print("Top 5 Similar Playlists (Jaccard):")
+            for i, (pid, score, name) in enumerate(similar_jaccard, 1):
+                print(f"  {i}. {name[:45]:45s} | {score:.4f}")
+            print()
+
+            print("Top 5 Similar Playlists (Cosine):")
+            for i, (pid, score, name) in enumerate(similar_cosine, 1):
+                print(f"  {i}. {name[:45]:45s} | {score:.4f}")
+            print()
+
+            print("Top 5 Similar Playlists (HYBRID ⭐):")
+            for i, (pid, hybrid_score, jac, cos, name) in enumerate(similar_hybrid, 1):
+                print(
+                    f"  {i}. {name[:45]:45s} | {hybrid_score:.4f} (J:{jac:.4f} C:{cos:.4f})"
+                )
+            print()
+            print("Note: Hybrid reduces playlist size bias!")
             print()
         else:
             print("Playlists not found in overlap model")

@@ -229,17 +229,31 @@ similarity = 0.45 × artist_match
 ```python
 track_sim = TrackSimilarity(method='collaborative')
 track_sim.fit_collaborative(playlists)
-similarity = track_sim.cosine_similarity_collaborative(uri1, uri2)
+
+# Individual metrics
+jaccard = track_sim.jaccard_similarity(uri1, uri2)
+cosine = track_sim.cosine_similarity_collaborative(uri1, uri2)
+
+# Hybrid (recommended) - combines both metrics
+hybrid = track_sim.hybrid_similarity(uri1, uri2, alpha=0.6)
 ```
 
 **Method**: Uses playlist co-occurrence patterns (tracks that appear together are similar)
+
+**Three Similarity Metrics**:
+1. **Jaccard** - Absolute co-occurrence: `|P1 ∩ P2| / |P1 ∪ P2|`
+2. **Cosine** - Relative co-occurrence (normalized)
+3. **Hybrid** ⭐ - Best of both: `0.6×cosine + 0.4×jaccard`
 
 **Advantages**:
 - Leverages user behavior
 - Captures implicit musical similarity
 - Handles sparse data efficiently
+- Hybrid method reduces popularity bias
 
 **Files**: `src/similarity/track_similarity.py`
+
+![Task 3 Method Diagram](docs/method_diagrams/task3_method_diagram.png)
 
 ### Task 4: Playlist Similarity
 
@@ -268,21 +282,39 @@ similarity = playlist_sim.feature_based_similarity(playlist1, playlist2)
 ```python
 playlist_sim = PlaylistSimilarity(method='overlap')
 playlist_sim.fit_overlap(playlists)
-similarity = playlist_sim.cosine_similarity_overlap(pid1, pid2)
+
+# Individual metrics
+jaccard = playlist_sim.jaccard_similarity_overlap(pid1, pid2)
+cosine = playlist_sim.cosine_similarity_overlap(pid1, pid2)
+
+# Hybrid (recommended) - combines both metrics
+hybrid = playlist_sim.hybrid_similarity_overlap(pid1, pid2, alpha=0.6)
 ```
 
 **Method**: Jaccard or Cosine similarity on track sets
+
+**Three Similarity Metrics**:
+1. **Jaccard** - Absolute track overlap: `|T1 ∩ T2| / |T1 ∪ T2|`
+2. **Cosine** - Relative overlap (less biased by size)
+3. **Hybrid** ⭐ - `0.6×cosine + 0.4×jaccard`
 
 **Advantages**:
 - Fast computation with sparse matrices
 - Good for finding near-duplicate playlists
 - Scales well to large datasets
+- Hybrid method reduces playlist size bias
 
 **Files**: `src/similarity/playlist_similarity.py`
+
+![Task 4 Method Diagram](docs/method_diagrams/task4_method_diagram.png)
 
 ### Task 5: Playlist Continuation
 
 **Objective**: Recommend next track given existing playlist
+
+**Two Approaches**:
+
+#### Approach 1: Feature-Based (Default)
 
 **Algorithm**:
 1. For each candidate track, compute average similarity with playlist tracks
@@ -300,7 +332,36 @@ best_track, score = continuation.suggest_track(playlist, candidates)
 - Filtering to exclude existing tracks
 - Explanation of why tracks were recommended
 
+#### Approach 2: Collaborative Filtering (Enhanced)
+
+**Algorithm**:
+1. Find similar playlists using **hybrid similarity** (Task 4 strategy)
+2. Collect candidate tracks weighted by playlist similarity
+3. Add sequential pattern bonus (Markov chain for track transitions)
+4. Return top N recommendations
+
+```python
+continuation = PlaylistContinuation()
+continuation.fit_collaborative(playlists)  # Train model
+
+# Recommend tracks with collaborative filtering
+recommendations = continuation.recommend_tracks_collaborative(
+    partial_playlist={'tracks': [uri1, uri2, ...]},
+    n_similar=50,
+    n_recommendations=10,
+    use_transitions=True  # Use Markov chain
+)
+```
+
+**Advanced Features**:
+- Uses hybrid similarity from Task 4 (60% cosine + 40% jaccard)
+- Sequential patterns: learns which tracks follow which
+- Position weighting: earlier tracks in playlists weighted more
+- Fallback to popular tracks when no similar playlists found
+
 **Files**: `src/similarity/playlist_continuation.py`
+
+![Task 5 Method Diagram](docs/method_diagrams/task5_method_diagram.png)
 
 ## Technical Details
 

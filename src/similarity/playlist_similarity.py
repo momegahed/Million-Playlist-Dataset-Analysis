@@ -190,6 +190,39 @@ class PlaylistSimilarity:
         similarity = cosine_similarity(vec1, vec2)[0, 0]
         return round(float(similarity), 4)
 
+    def hybrid_similarity_overlap(
+        self, pid1: int, pid2: int, alpha: float = 0.6
+    ) -> float:
+        """
+        Compute hybrid similarity combining Jaccard and Cosine.
+
+        The hybrid approach combines the complementary strengths:
+        - Jaccard captures absolute track overlap
+        - Cosine captures relative overlap (less biased by playlist size)
+
+        Formula: hybrid = alpha × cosine + (1-alpha) × jaccard
+
+        Args:
+            pid1: First playlist ID
+            pid2: Second playlist ID
+            alpha: Weight for cosine similarity (0-1). Default 0.6.
+
+        Returns:
+            float: Hybrid similarity score [0, 1]
+
+        Recommended alpha values:
+            - 0.3: Favor Jaccard (absolute track overlap)
+            - 0.6: Balanced (recommended default)
+            - 0.8: Favor Cosine (relative overlap, size normalization)
+        """
+        jaccard = self.jaccard_similarity_overlap(pid1, pid2)
+        cosine = self.cosine_similarity_overlap(pid1, pid2)
+
+        # Weighted combination
+        hybrid = alpha * cosine + (1 - alpha) * jaccard
+
+        return round(float(hybrid), 4)
+
     def find_similar_playlists_overlap(
         self, pid: int, n: int = 10, metric: str = "cosine"
     ) -> List[Tuple[int, float, str]]:
@@ -250,6 +283,68 @@ class PlaylistSimilarity:
 
             similarities.sort(key=lambda x: x[1], reverse=True)
             return similarities[:n]
+
+    def find_similar_playlists_hybrid(
+        self, pid: int, n: int = 15, alpha: float = 0.6
+    ) -> List[Tuple[int, float, float, float, str]]:
+        """
+        Find n most similar playlists using HYBRID similarity (Jaccard + Cosine).
+
+        This method combines the strengths of both Jaccard and Cosine:
+        - Jaccard captures absolute track overlap
+        - Cosine captures relative overlap (less biased by playlist size)
+
+        Args:
+            pid: Playlist ID to find similar playlists for
+            n: Number of similar playlists to return
+            alpha: Weight for cosine (default 0.6 = 60% cosine, 40% jaccard)
+
+        Returns:
+            list: Tuples of (pid, hybrid_score, jaccard_score, cosine_score, playlist_name)
+        """
+        if pid not in self.playlist_to_idx:
+            return []
+
+        # Get candidates from both methods (cast to 2*n for better coverage)
+        jaccard_results = self.find_similar_playlists_overlap(
+            pid, n=n * 2, metric="jaccard"
+        )
+        cosine_results = self.find_similar_playlists_overlap(
+            pid, n=n * 2, metric="cosine"
+        )
+
+        # Combine all unique candidates
+        all_candidates = set()
+        for other_pid, _, _ in jaccard_results:
+            all_candidates.add(other_pid)
+        for other_pid, _, _ in cosine_results:
+            all_candidates.add(other_pid)
+
+        # Compute hybrid score for each candidate
+        hybrid_scores = []
+        for candidate_pid in all_candidates:
+            jaccard_score = self.jaccard_similarity_overlap(pid, candidate_pid)
+            cosine_score = self.cosine_similarity_overlap(pid, candidate_pid)
+            hybrid_score = alpha * cosine_score + (1 - alpha) * jaccard_score
+
+            playlist_name = next(
+                (p["name"] for p in self.playlists if p["pid"] == candidate_pid),
+                "Unknown",
+            )
+
+            hybrid_scores.append(
+                (
+                    candidate_pid,
+                    hybrid_score,
+                    jaccard_score,
+                    cosine_score,
+                    playlist_name,
+                )
+            )
+
+        # Sort by hybrid score and return top N
+        hybrid_scores.sort(key=lambda x: x[1], reverse=True)
+        return hybrid_scores[:n]
 
     # ================================================================
     # Unified Interface

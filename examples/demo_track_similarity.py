@@ -98,14 +98,40 @@ def main():
             print(f"Finding tracks similar to: {t1['track_name']}")
             print()
 
-            similar_tracks = track_sim_collab.find_similar_tracks_collaborative(
-                t1_uri, n=10, metric="cosine"
+            # Compare different metrics
+            print("Comparing similarity metrics:")
+            print("-" * 70)
+            print()
+
+            similar_jaccard = track_sim_collab.find_similar_tracks_collaborative(
+                t1_uri, n=5, metric="jaccard"
+            )
+            similar_cosine = track_sim_collab.find_similar_tracks_collaborative(
+                t1_uri, n=5, metric="cosine"
+            )
+            similar_hybrid = track_sim_collab.find_similar_tracks_hybrid(
+                t1_uri, n=5, alpha=0.6
             )
 
-            print("Top 10 Similar Tracks (Cosine Similarity):")
-            print("-" * 70)
-            for i, (uri, score, name, artist) in enumerate(similar_tracks, 1):
-                print(f"{i:2d}. {name} by {artist} (score: {score:.4f})")
+            print("Top 5 Similar Tracks (Jaccard):")
+            for i, (uri, score, name, artist) in enumerate(similar_jaccard, 1):
+                print(f"  {i}. {name[:40]:40s} | {score:.4f}")
+            print()
+
+            print("Top 5 Similar Tracks (Cosine):")
+            for i, (uri, score, name, artist) in enumerate(similar_cosine, 1):
+                print(f"  {i}. {name[:40]:40s} | {score:.4f}")
+            print()
+
+            print("Top 5 Similar Tracks (HYBRID ⭐ - 0.6×cosine + 0.4×jaccard):")
+            for i, (uri, hybrid_score, jac, cos, name, artist) in enumerate(
+                similar_hybrid, 1
+            ):
+                print(
+                    f"  {i}. {name[:40]:40s} | {hybrid_score:.4f} (J:{jac:.4f} C:{cos:.4f})"
+                )
+            print()
+            print("Note: Hybrid combines strengths of both metrics!")
             print()
         else:
             print("Track not found in collaborative model")
